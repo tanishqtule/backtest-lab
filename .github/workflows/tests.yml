@@ -1,0 +1,26 @@
+name: tests
+on: [push, pull_request]
+permissions:
+  contents: read   # the workflow only needs to read the code
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.10", "3.12", "3.13"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: pip install -e ".[dev]" ruff mypy pytest-cov
+      - name: Audit dependencies for known vulnerabilities
+        run: pip install pip-audit && pip-audit --skip-editable
+      - name: Lint
+        run: ruff check . && ruff format --check .
+      - name: Type check
+        run: mypy src
+      - name: Tests with coverage
+        run: pytest -q --cov --cov-report=term --cov-fail-under=90
+      - name: Smoke test the command line
+        run: backtest-lab compare --synthetic
